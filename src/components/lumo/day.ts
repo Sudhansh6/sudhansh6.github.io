@@ -176,7 +176,7 @@ const SOURCE = shown([[at(B.source, 300), at(B.source, 7800)]], `<div class="ld-
 const SEARCH = shown([[Q3[1], at(B.birthday, 7200)]], `<div class="ld-sheet-grip"></div>
   ${sec('Notes')}${group(rowHtml(app('notes'), 'Voice note · Thursday', '…and Maya would love a <mark>pottery class</mark> for her birthday'))}
   ${sec('Messages')}${group(rowHtml(app('whatsapp'), 'Maya', '“that pottery place in the Mission looks so fun”'))}
-  ${sec('Web')}${group(rowHtml(ui('search', 'ld-q'), 'Pottery classes near you', 'Gift cards from $45'))}`, 'ld-sheet ld-search');
+`, 'ld-sheet ld-search');
 
 const QUERIES: [[number, number], (string | [string, string])[]][] = [
   [Q1, ['200 dollars in rupees']],

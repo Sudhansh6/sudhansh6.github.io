@@ -19,7 +19,7 @@ Lumo is an experiment in a new interface for the phone, built around AI. It repl
 
 ## One bar for everything
 
-There is one bar, for searching or asking. Behind it is an agent that searches your apps, messages, mail, calendar, notes and the web at once, and can act in them for you. As you type, it recognizes what you mean: airports, places, dates, times, people, apps and amounts. So "flights sfo to vegas next friday" already knows the route and the day before you press enter.
+There is one bar, for searching or asking. Behind it is an agent that searches your apps, messages, mail, calendar and notes at once, and can act in them for you. As you type, it recognizes what you mean: airports, places, dates, times, people, apps and amounts. So "flights sfo to vegas next friday" already knows the route and the day before you press enter.
 
 ## A Home that changes with your day
 
