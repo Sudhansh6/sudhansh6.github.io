@@ -6,6 +6,7 @@ importance: 1
 img: /assets/img/lumo/lumo-card.webp
 logo: /assets/img/lumo/lumo-mark.webp
 demos: lumo
+repo: "https://github.com/Sudhansh6/Lumo"
 ---
 
 ## The idea
@@ -28,7 +29,7 @@ You can add Focuses, one page for each part of life, like Work or an upcoming tr
 
 ## Notes that become context
 
-Double-press the side key and talk, and Lumo saves a voice note. You can also have a live conversation with Lumo. Notes, chats, messages, mail and everything else you connect go into one index on your phone, so Lumo can search across all of it at once. That shared context is what lets Home be proactive: the gift idea you mentioned on Thursday shows up when you search for it on Saturday.
+Double-press the side key and talk, and Lumo saves a voice note. You can also have a live conversation with Lumo. Notes, chats, messages, mail, notifications and events on the phone all become context Lumo can search and reason over together. That shared context is what lets Lumo be proactive: the gift idea you mentioned on Thursday is there when you need it on Saturday.
 
 <div data-demo="context"></div>
 
@@ -40,8 +41,10 @@ When you ask something, the answer comes back as a small card made for that ques
 
 Lumo connects to the usual apps, and it can also learn new ones. Add any website you use, sign in once, and Lumo works out how to read it, saving that as a small recipe. If the site changes and the recipe stops working, Lumo notices and repairs it. That is how it reads flight prices, ride fares or your library holds without anyone writing an integration first.
 
-## A base to build on
+## What's next
 
-Lumo is meant as a base platform and an idea, not a finished product. This version is my take: I care about privacy, so it keeps as much as possible on the phone, removes personal details before anything goes to a cloud model, and only uses providers that don't keep data. Someone else might make different choices.
+Lumo is a base prototype. It runs every day on my own phone, and many parts are still rough. The code is on [GitHub](https://github.com/Sudhansh6/Lumo).
 
-The direction is to make it customizable: your own sections on Home, your own sources, rules and cards, so other people can build their own ideas on the same foundation. Lumo will be open source.
+The next step is to iron out those rough edges, then help Lumo write its own skills, so that it learns new things by itself the more it is used.
+
+If you have ideas or suggestions, or want to build something on top of it, I'd love to hear from you.

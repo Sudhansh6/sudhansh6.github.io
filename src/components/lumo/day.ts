@@ -29,7 +29,8 @@ const pills = (list: [string, string][]) => `<div class="ld-pills">${list.map(([
 
 // ── Timeline ─────────────────────────────────────────────────────────────────────────────────────────────────────
 // Only what Lumo does today. It surfaces, organizes and links; you decide, and you write your own messages.
-type Beat = { feature: string; caption: string; ms: number; date: string; clock: string; focus: 0 | 1 | 2 };
+/** `swipe`: when the pager follows the person's tab tap, in ms into the beat (default SWIPE). */
+type Beat = { feature: string; caption: string; ms: number; date: string; clock: string; focus: 0 | 1 | 2; swipe?: number };
 const B = { morning: 0, note: 1, work: 2, reply: 3, evening: 4, ride: 5, ask: 6, source: 7, birthday: 8, pass: 9, trip: 10 } as const;
 const BEATS: Beat[] = [
   { feature: 'Home shows only what matters now', date: 'Thursday, Dec 10', clock: '7:30', focus: 0, ms: 6000,
@@ -37,13 +38,13 @@ const BEATS: Beat[] = [
   { feature: 'Notes in a second', date: 'Thursday, Dec 10', clock: '8:10', focus: 0, ms: 8500,
     caption: 'Double-press the side key and talk, or chat with Lumo live. The note is transcribed, saved, and becomes part of what Lumo knows.' },
   { feature: 'A Focus for each part of life', date: 'Thursday, Dec 10', clock: '9:05', focus: 1, ms: 6500,
-    caption: 'Tap Work and the same Home narrows to work: who needs you and what is next. Promos wait quietly in the Notification Center.' },
-  { feature: 'Reply without opening the app', date: 'Thursday, Dec 10', clock: '12:30', focus: 1, ms: 8000,
-    caption: 'Sam asks about dinner. Reply right from Home, in your own words, without leaving what you were doing.' },
+    caption: 'A dot means something new arrived in a Focus. Tap Work and you see only work: who needs you and what is next. Promos wait quietly in the Notification Center.' },
+  { feature: 'Reply without opening the app', date: 'Thursday, Dec 10', clock: '12:30', focus: 0, ms: 9000, swipe: 2600,
+    caption: 'Sam asks about dinner, so a dot appears on Home. Reply right there, in your own words, without opening WhatsApp.' },
   { feature: 'Orders and returns, at a glance', date: 'Thursday, Dec 10', clock: '5:40', focus: 0, ms: 7500,
     caption: 'Back on Home: the package arrived, and the return from your mail shows where to drop it off and by when.' },
   { feature: 'One tap to get there', date: 'Thursday, Dec 10', clock: '7:35', focus: 0, ms: 7500,
-    caption: 'Dinner is coming up. Lumo checks the fare in your Uber account, and opens Uber or Lyft with the restaurant already set.' },
+    caption: 'Dinner is coming up. One tap opens Uber or Lyft with the restaurant already set as the destination.' },
   { feature: 'Ask, and get a card you can use', date: 'Thursday, Dec 10', clock: '9:10', focus: 0, ms: 11500,
     caption: 'One bar to search or ask. As you type, it spots airports, places and dates. Answers come back as cards you can change.' },
   { feature: 'Any app or website can be a source', date: 'Thursday, Dec 10', clock: '9:30', focus: 0, ms: 9500,
@@ -63,6 +64,7 @@ const at = (b: number, ms = 0) => S[b] + ms;
 const endOf = (b: number) => S[b] + BEATS[b].ms;
 /** The pager follows a tab tap this long into a beat. */
 const SWIPE = 700;
+const swipeOf = (b: number) => BEATS[b].swipe ?? SWIPE;
 
 /** A block that is shown during the given [from, to) ranges; it expands in and collapses out smoothly. */
 const step = (ranges: [number, number][], html: string, cls = '') =>
@@ -102,10 +104,13 @@ const status = (text: string, ok = true) => `<span class="ld-status-chip${ok ? '
 // ── Home pages: one Home, its cards come and go as the day moves ─────────────────────────────────────────────────
 const HOME = [
   // Thursday
-  step([[at(B.morning, 600), at(B.evening)]], sec('Coming up') + group(rowHtml(app('calendar'), 'Team standup', '9:30 · Room 4', 'Join'))),
-  step([[at(B.evening), endOf(B.source)]], sec('Coming up') + group(rowHtml(app('calendar'), 'Dinner with Sam', 'Lupa · 8:00 PM'))),
-  step([[at(B.ride, 500), endOf(B.ride)]], card(cardHead(app('uber'), 'Ride to Lupa', 'From your Uber account'),
-    `<div class="ld-fare">${swap(at(B.ride, 1900), 'Checking fare…', '$14')}<span>${swap(at(B.ride, 1900), '', 'UberX · 4 min away · 12 min ride')}</span></div>`
+  step([[at(B.reply, swipeOf(B.reply) + 300), endOf(B.reply)]], sec('Needs you') + group(rowHtml(app('whatsapp'), 'Sam', 'Are we still on for dinner at 8?', 'Reply', at(B.reply, 3600), 'ld-hi')
+    + step([[at(B.reply, 4000), at(B.reply, 7700)]], `<div class="ld-reply"><span>${typed(at(B.reply, 4300), 'Yes! See you at Lupa at 8', 75)}<i class="ld-caret"></i></span>${btn('Send', at(B.reply, 7200))}</div>`)
+    + step([[at(B.reply, 7700), endOf(B.reply)]], `<div class="ld-sent">${ui('check')}Sent</div>`))),
+  step([[at(B.morning, 600), at(B.reply)]], sec('Coming up') + group(rowHtml(app('calendar'), 'Team standup', '9:30 · Room 4', 'Join'))),
+  step([[at(B.reply), endOf(B.source)]], sec('Coming up') + group(rowHtml(app('calendar'), 'Dinner with Sam', 'Lupa · 8:00 PM'))),
+  step([[at(B.ride, 500), endOf(B.ride)]], card(cardHead(ui('car', 'ld-q'), 'Ride to Lupa', 'For dinner with Sam at 8:00'),
+    `<div class="ld-facts">${fact('navigation', 'From where you are')}${fact('map-pin', 'To Lupa, 4109 24th St')}</div>`
     + btns(btn('Open Uber', at(B.ride, 4200), app('uber', 'xs')), btn('Open Lyft', undefined, app('lyft', 'xs'), 'ld-secondary')))),
   step([[at(B.morning, 1300), at(B.evening)]], sec('Arriving today') + group(rowHtml(app('amazon'), 'Toothbrush heads', 'Amazon · between 2 and 6 PM', 'Track'))),
   step([[at(B.evening), endOf(B.evening)], [at(B.source, 8200), endOf(B.source)]], sec('Updates')
@@ -114,18 +119,16 @@ const HOME = [
   step([[at(B.evening, 800), endOf(B.evening)]], sec('To do') + card(cardHead(app('amazon'), 'Return: Baseus 45W charger', 'Return confirmed · from your mail'),
     `<div class="ld-facts">${fact('map-pin', 'The UPS Store, 77 Van Ness Ave')}${fact('clock', 'Drop off by Mon, Feb 1')}${fact('package', '$28.23 refund')}</div>`
     + btns(btn('Show QR code', at(B.evening, 5600), ui('qr-code')), btn('Directions', undefined, '', 'ld-secondary')))),
-  step([[at(B.morning, 2100), at(B.evening)]], sec('Apps for now') + pills([['spotify', 'Spotify'], ['gmail', 'Gmail'], ['maps', 'Maps']])),
+  step([[at(B.morning, 2100), at(B.reply)]], sec('Apps for now') + pills([['spotify', 'Spotify'], ['gmail', 'Gmail'], ['maps', 'Maps']])),
   step([[at(B.evening, 1600), endOf(B.ride)]], sec('Apps for now') + pills([['lime', 'Lime'], ['spotify', 'Spotify'], ['maps', 'Maps']])),
-  step([[at(B.note, 6900), at(B.ride, 500)], [endOf(B.ride), endOf(B.source)]], sec('Recent notes') + `<div class="ld-pills">${pill('notes', 'Return charger, Maya’s gift…')}</div>`),
+  step([[at(B.note, 6900), at(B.reply)], [endOf(B.ride), endOf(B.source)]], sec('Recent notes') + `<div class="ld-pills">${pill('notes', 'Return charger, Maya’s gift…')}</div>`),
   // Saturday
   step([[at(B.birthday, 200), endOf(B.birthday)]], sec('Today') + group(rowHtml('<span class="ld-avatar">M</span>', 'Maya’s birthday', 'You usually text her on WhatsApp', 'Message', at(B.birthday, 7600)))),
   step([[at(B.birthday, 900), endOf(B.birthday)]], sec('Coming up') + group(rowHtml(app('united'), 'Flight to Las Vegas', 'UA 1720 · boards 8:40 · SFO', 'Open'))),
 ];
 const WORK = [
   step([[at(B.work, 1300), endOf(B.reply)]], sec('Needs you') + group(rowHtml(app('slack'), 'Priya', 'Can you send the slides before 10?', 'Reply'))
-    + step([[at(B.reply, 2200), endOf(B.reply)]], group(rowHtml(app('whatsapp'), 'Sam', 'Are we still on for dinner at 8?', 'Reply', at(B.reply, 2900), 'ld-hi')
-      + step([[at(B.reply, 3300), at(B.reply, 7000)]], `<div class="ld-reply"><span>${typed(at(B.reply, 3700), 'Yes! See you at Lupa at 8', 75)}<i class="ld-caret"></i></span>${btn('Send', at(B.reply, 6500))}</div>`)
-      + step([[at(B.reply, 7000), endOf(B.reply)]], `<div class="ld-sent">${ui('check')}Sent</div>`)))),
+),
   step([[at(B.work, 2000), endOf(B.reply)]], sec('Coming up') + group(rowHtml(app('calendar'), 'Team standup', '9:30 · Room 4', 'Join'), rowHtml(app('notion'), 'Q1 planning doc', 'Shared with you by Alex', 'Open'))),
   step([[at(B.work, 2700), endOf(B.reply)]], `<div class="ld-more">26 promos and updates are waiting quietly in the Notification Center</div>`),
 ];
@@ -164,7 +167,7 @@ const ASK = shown([[Q1[1], endOf(B.ask) - 600]], `<div class="ld-sheet-grip"></d
 const SOURCE = shown([[at(B.source, 300), at(B.source, 7800)]], `<div class="ld-sheet-grip"></div>
   <div class="ld-sheet-title">Sources</div>
   ${group(rowHtml(app('gmail'), 'Gmail', '', status('Connected')), rowHtml(app('calendar'), 'Calendar', '', status('Connected')),
-    rowHtml(app('whatsapp'), 'WhatsApp', '', status('Linked')), rowHtml(app('uber'), 'Uber', '', status('Fares on request')))}
+    rowHtml(app('whatsapp'), 'WhatsApp', '', status('Linked')), rowHtml(app('uber'), 'Uber', '', status('Linked')))}
   ${step([[at(B.source, 300), at(B.source, 2000)]], `<div class="ld-add"${tapAt(at(B.source, 1500))}>${ui('search')}Add a website</div>`)}
   ${step([[at(B.source, 2000), at(B.source, 7800)]], card(cardHead(app('library'), 'Add a website', ''),
     `<div class="ld-input">${typed(at(B.source, 2300), 'sfpl.org/my-account', 55)}</div>`
@@ -189,7 +192,13 @@ const BAR = `${ENTITIES}<div class="ld-pbar" data-focus="${QUERIES.map(([[a, b]]
 
 const TABS = ['Home', 'Work', 'Grand Canyon'];
 /** Tab taps: the person switches Focus; Lumo never does it for them. */
-const TAB_TAPS = BEATS.map((b, i) => (i > 0 && b.focus !== BEATS[i - 1].focus ? [b.focus, at(i, 250)] : null)).filter(Boolean) as [number, number][];
+const TAB_TAPS = BEATS.map((b, i) => (i > 0 && b.focus !== BEATS[i - 1].focus ? [b.focus, at(i, swipeOf(i) - 450)] : null)).filter(Boolean) as [number, number][];
+/** A dot on a tab: something new arrived in that Focus; it clears when the person opens it. */
+const DOTS: [number, number][][] = [
+  [[at(B.reply, 600), at(B.reply, swipeOf(B.reply) - 450)]],
+  [[at(B.morning, 3600), at(B.work, swipeOf(B.work) - 450)]],
+  [[at(B.birthday, 4200), at(B.pass, swipeOf(B.pass) - 450)]],
+];
 
 export function mountDay(root: HTMLElement) {
   root.classList.add('ld');
@@ -202,7 +211,7 @@ export function mountDay(root: HTMLElement) {
           <div class="ld-status"><span></span><span class="ld-status-icons"><i class="ld-wifi"></i><i class="ld-batt"></i></span></div>
           <div class="ld-view">
             <div class="ld-hdr"><div><div class="ld-date"></div><div class="ld-clock"></div></div><div class="ld-hdr-btns"><span class="ld-round">${ui('sliders-horizontal')}</span><span class="ld-round">${ui('bell')}</span></div></div>
-            <div class="ld-tabs">${TABS.map((t, i) => `<span data-tab="${i}"${TAB_TAPS.filter(([f]) => f === i).slice(0, 1).map(([, t]) => ` data-tap="${t}"`).join('')}>${esc(t)}</span>`).join('')}<i class="ld-tab-ink"></i></div>
+            <div class="ld-tabs">${TABS.map((t, i) => `<span data-tab="${i}"${TAB_TAPS.filter(([f]) => f === i).slice(0, 1).map(([, t]) => ` data-tap="${t}"`).join('')}>${esc(t)}${shown(DOTS[i], '', 'ld-tab-dot')}</span>`).join('')}<i class="ld-tab-ink"></i></div>
             <div class="ld-pager"><div class="ld-track">
               <div class="ld-page">${HOME.join('')}</div><div class="ld-page">${WORK.join('')}</div><div class="ld-page">${TRIP.join('')}</div>
             </div></div>
@@ -256,7 +265,7 @@ export function mountDay(root: HTMLElement) {
     let i = 0;
     while (i + 1 < BEATS.length && now >= S[i + 1]) i++;
     if (i !== beat) { beat = i; setBeat(i); }
-    const f = i > 0 && now < S[i] + SWIPE ? BEATS[i - 1].focus : BEATS[i].focus;
+    const f = i > 0 && now < S[i] + swipeOf(i) ? BEATS[i - 1].focus : BEATS[i].focus;
     if (f !== focus) { focus = f; track.style.transform = `translateX(${-f * 100}%)`; tabs.forEach((tab, j) => tab.classList.toggle('on', j === f)); placeInk(f); }
     for (const { el, r } of ranged) el.classList.toggle('in', r.some(([a, b]) => now >= a && now < b));
     for (const el of types) {
