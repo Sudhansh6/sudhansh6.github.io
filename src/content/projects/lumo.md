@@ -19,7 +19,7 @@ Lumo is an experiment in a new interface for the phone, built around AI. It repl
 
 ## One bar for everything
 
-There is one bar, for searching or asking. Behind it is an agent that searches your apps, messages, mail, calendar and notes at once, and can act in them for you. As you type, it recognizes what you mean: airports, places, dates, times, people, apps and amounts. So "flights sfo to vegas next friday" already knows the route and the day before you press enter.
+There is one bar, for searching or asking. Behind it is an agent that searches your apps, messages, mail, calendar and notes at once, and can act in them for you. As you type, it recognizes what you mean: airports, places, dates, times, people, apps and amounts. So "flights sfo to portland next friday" already knows the route and the day before you press enter.
 
 ## A Home that changes with your day
 
@@ -40,6 +40,10 @@ When you ask something, the answer comes back as a small card made for that ques
 ## Any app or website can be a source
 
 Lumo connects to the usual apps, and it can also learn new ones. Add any website you use, sign in once, and Lumo works out how to read it, saving that as a small recipe. If the site changes and the recipe stops working, Lumo notices and repairs it. That is how it reads flight prices, ride fares or your library holds without anyone writing an integration first.
+
+## Private by design
+
+Most of Lumo runs on the phone. When it needs a cloud model, names, phone numbers, card numbers and booking codes are masked on the phone first, and one-time codes and passwords never leave it. Requests go through OpenRouter with zero data retention, so the model provider doesn't store them or train on them. You choose which sources Lumo may use with cloud AI.
 
 ## What's next
 
