@@ -3,6 +3,7 @@ import '../styles/global.css';
 import Search from '../components/Search.astro';
 import Backdrop from '../components/Backdrop.astro';
 import Pet from '../components/Pet.astro';
+import GoogleAnalytics from '../components/GoogleAnalytics.astro';
 import { ClientRouter } from 'astro:transitions';
 
 interface Props {
@@ -36,6 +37,7 @@ const canonical = new URL(Astro.url.pathname, 'https://sudhansh6.github.io').toS
       rel="stylesheet"
     />
     <ClientRouter />
+    <GoogleAnalytics />
     <script is:inline>
       // Feature flags, with per-flag defaults below; override from the URL and it sticks (localStorage):
       //   ?pet  or  ?pet=1      enable a flag       ?pet=0     disable it

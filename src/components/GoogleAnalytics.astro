@@ -1,0 +1,31 @@
+---
+// Keep the existing property so traffic continues in the same Analytics reports.
+const measurementId = 'G-0K9MLG0V24';
+---
+
+{import.meta.env.PROD && (
+  <>
+    <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}></script>
+    <script is:inline define:vars={{ measurementId }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        window.dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      // Astro fires this event after the initial load and every client-side navigation, once
+      // the URL and title are updated. Disable the config's automatic initial view to avoid
+      // counting the first page twice.
+      gtag('config', measurementId, { send_page_view: false });
+      let previousPage = document.referrer;
+      document.addEventListener('astro:page-load', function () {
+        gtag('event', 'page_view', {
+          send_to: measurementId,
+          page_location: window.location.href,
+          page_title: document.title,
+          page_referrer: previousPage,
+        });
+        previousPage = window.location.href;
+      });
+    </script>
+  </>
+)}
