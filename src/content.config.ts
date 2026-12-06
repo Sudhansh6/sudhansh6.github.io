@@ -8,6 +8,10 @@ const projects = defineCollection({
     importance: z.number().default(3), img: z.string().optional(),
     // Project write-up (PDF, shown inline on the project page) and source repository.
     report: z.string().optional(), repo: z.string().url().optional(),
+    // A small logo mark shown beside the title; the page then skips the large hero media (cards still use img/viz).
+    logo: z.string().optional(),
+    // Key into the project page's DEMOS: interactive demos mounted into the body's [data-demo] slots.
+    demos: z.enum(['lumo']).optional(),
     // Other write-ups (talks, abstracts, articles) shown as link pills on the project page.
     links: z.array(z.object({ label: z.string(), url: z.string().url() })).optional(),
     // Key into src/data/viz.ts: the interactive or animated visual for this project.

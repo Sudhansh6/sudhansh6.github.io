@@ -3,6 +3,7 @@ import 'katex/dist/katex.min.css';
 import ProjectMedia from '../../components/ProjectMedia.astro';
 import PdfViewer from '../../components/PdfViewer.astro';
 import PdfDownload from '../../components/PdfDownload.astro';
+import LumoDemos from '../../components/lumo/LumoDemos.astro';
 import Base from '../../layouts/Base.astro';
 import { getCollection, render } from 'astro:content';
 import { projectSlug, projectMorph } from '../../lib/projects';
@@ -14,7 +15,10 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props;
 const { Content } = await render(project);
-const { report, repo, links = [] } = project.data;
+const { report, repo, logo, links = [] } = project.data;
+// Interactive demos a project's Markdown places with <div data-demo="…"></div>.
+const DEMOS = { lumo: LumoDemos };
+const Demos = project.data.demos ? DEMOS[project.data.demos] : null;
 const hasBody = (project.body ?? '').trim().length > 0;
 ---
 
@@ -28,10 +32,15 @@ const hasBody = (project.body ?? '').trim().length > 0;
   <div class="wrap">
     <section style="padding-top: 56px;">
       <a class="back-link" href="/projects">← All projects</a>
-      <div class="kicker accent" style="font-size: 0.95rem; font-weight: 500; margin-bottom: 8px;">
-        {project.data.category}
+      <div class:list={['proj-head', { 'has-logo': logo }]}>
+        {logo && <img class="proj-logo" src={logo} alt="" width="112" height="112" {...projectMorph(project, 'media')} />}
+        <div>
+          <div class="kicker accent" style="font-size: 0.95rem; font-weight: 500; margin-bottom: 8px;">
+            {project.data.category}
+          </div>
+          <h1 {...projectMorph(project, 'title')}>{project.data.title}</h1>
+        </div>
       </div>
-      <h1 {...projectMorph(project, 'title')}>{project.data.title}</h1>
       <p class="lede" style="color: var(--muted); font-size: 1.08rem;">{project.data.description}</p>
       {(report || repo || links.length > 0) && (
         <div class="proj-links">
@@ -40,14 +49,17 @@ const hasBody = (project.body ?? '').trim().length > 0;
           {links.map((l) => <a class="pill" href={l.url} target="_blank" rel="noopener">{l.label} ↗</a>)}
         </div>
       )}
-      <ProjectMedia
-        viz={project.data.viz}
-        img={project.data.img}
-        title={project.data.title}
-        hero
-        {...projectMorph(project, 'media')}
-      />
+      {!logo && (
+        <ProjectMedia
+          viz={project.data.viz}
+          img={project.data.img}
+          title={project.data.title}
+          hero
+          {...projectMorph(project, 'media')}
+        />
+      )}
       {hasBody && <div class="prose"><Content /></div>}
+      {Demos && <Demos />}
       {report && (
         <div id="report" class="report">
           <div class="doc-head"><h2>Report</h2><PdfDownload href={report} /></div>
@@ -60,6 +72,14 @@ const hasBody = (project.body ?? '').trim().length > 0;
 
 <style>
   .proj-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .proj-head.has-logo { display: flex; align-items: center; gap: 22px; margin-bottom: 4px; }
+  .proj-head.has-logo h1 { margin-bottom: 0; }
+  .proj-logo { flex: none; width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 10px 30px rgba(120, 100, 40, 0.18); }
+  .has-logo + .lede { margin-top: 18px; }
+  @media (max-width: 640px) {
+    .proj-head.has-logo { gap: 16px; }
+    .proj-logo { width: 76px; height: 76px; border-radius: 18px; }
+  }
   #report { scroll-margin-top: 80px; margin-top: 48px; }
   .report h2 { margin: 0; }
   .prose :global(h2), .prose :global(h3) { scroll-margin-top: 84px; }
