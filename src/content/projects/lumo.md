@@ -6,7 +6,7 @@ importance: 1
 img: /assets/img/lumo/lumo-card.webp
 logo: /assets/img/lumo/lumo-mark.webp
 demos: lumo
-repo: "https://github.com/Sudhansh6/Lumo"
+repo: "https://github.com/Sudhansh6/lumo-android"
 ---
 
 ## The idea
@@ -19,7 +19,7 @@ Lumo is an experiment in a new interface for the phone, built around AI. It repl
 
 ## One bar for everything
 
-There is one bar, for searching or asking. Behind it is an agent that searches your apps, messages, mail, calendar and notes at once, and can act in them for you. As you type, it recognizes what you mean: airports, places, dates, times, people, apps and amounts. So "flights sfo to portland next friday" already knows the route and the day before you press enter.
+There is one bar, for searching or asking. Behind it is an agent that searches your apps, messages, mail, calendar, notes and the web at once, and can act in them for you. As you type, it recognizes what you mean: airports, places, dates, times, people, apps and amounts. So "flights sfo to portland next friday" already knows the route and the day before you press enter.
 
 ## A Home that changes with your day
 
@@ -47,7 +47,7 @@ Most of Lumo runs on the phone. When it needs a cloud model, names, phone number
 
 ## What's next
 
-Lumo is a base prototype. It runs every day on my own phone, and many parts are still rough. The code is on [GitHub](https://github.com/Sudhansh6/Lumo).
+Lumo is a base prototype. It runs every day on my own phone, and many parts are still rough. The code is on [GitHub](https://github.com/Sudhansh6/lumo-android).
 
 The next step is to iron out those rough edges, then help Lumo write its own skills, so that it learns new things by itself the more it is used.
 
