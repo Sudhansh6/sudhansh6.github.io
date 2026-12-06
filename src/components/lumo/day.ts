@@ -1,159 +1,296 @@
-// One made-up [Test] day with Lumo, played as a story inside a phone frame: plain DOM and CSS, no video.
-// Each scene is one moment where Home shows just what needs you, or the one bar answers with a card.
+// Two days with one Lumo Home, played inside a phone frame (plain DOM and CSS, made-up data, no network).
+// One global timeline drives everything: the header clock moves, the Home pager slides between Focuses
+// (Home, Work, a trip), cards expand in and collapse out, sheets rise for a voice note or a question, and
+// what you said earlier shows up later. The side panel names the idea each moment shows.
 import { esc } from './util';
+import { LOGO, UI } from './icons';
 
-type Frame = { ms: number; html: string };
-type Scene = { time: string; title: string; caption: string; battery?: string; frames: Frame[] };
-type RowSpec = { tile?: string; color?: string; title: string; sub?: string; act?: string; cls?: string };
+// ── Icons ────────────────────────────────────────────────────────────────────────────────────────────────────────
+export const ui = (name: string, cls = '') =>
+  `<svg class="ld-ui ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI[name]}</svg>`;
+/** App icons: the brand's own logo on its own colour, like the launcher shows them. */
+const BRAND: Record<string, [bg: string, fg: string, logo?: string, glyph?: string]> = {
+  uber: ['#000000', '#ffffff', 'uber'], lyft: ['#ff00bf', '#ffffff', 'lyft'], whatsapp: ['#25d366', '#ffffff', 'whatsapp'],
+  slack: ['#ffffff', '#4a154b', 'slack'], gmail: ['#ffffff', '#ea4335', 'gmail'], calendar: ['#ffffff', '#4285f4', 'googlecalendar'],
+  spotify: ['#191414', '#1db954', 'spotify'], maps: ['#ffffff', '#34a853', 'googlemaps'], united: ['#0a2a5e', '#ffffff', 'unitedairlines'],
+  amazon: ['#232f3e', '#ff9900', 'amazon'], notion: ['#ffffff', '#111111', 'notion'], ups: ['#351c15', '#ffb500', 'ups'],
+  instagram: ['linear-gradient(45deg,#f9a825,#e91e63 55%,#7b1fa2)', '#ffffff', 'instagram'],
+  lime: ['#14d26a', '#ffffff', undefined, 'bike'], opentable: ['#da3743', '#ffffff', undefined, 'utensils'],
+  notes: ['#f7e282', '#3a3000', undefined, 'notebook-pen'], library: ['#2f6fb6', '#ffffff', undefined, 'store'],
+};
+export const app = (id: string, cls = '') => {
+  const [bg, fg, logo, glyph] = BRAND[id];
+  const art = logo ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${fg}" d="${LOGO[logo]}"/></svg>` : `<span style="color:${fg}">${ui(glyph!)}</span>`;
+  return `<span class="ld-app ${cls}" style="background:${bg}">${art}</span>`;
+};
 
-const row = (r: RowSpec) =>
-  `<div class="ld-hrow${r.cls ? ` ${r.cls}` : ''}">${r.tile ? `<span class="ld-tile" style="background:${r.color ?? '#a5ad9f'}">${esc(r.tile)}</span>` : ''}<span class="ld-row-text"><span class="ld-row-title">${esc(r.title)}</span>${r.sub ? `<span class="ld-row-sub">${esc(r.sub)}</span>` : ''}</span>${r.act ? `<span class="ld-act">${esc(r.act)}</span>` : ''}</div>`;
-const group = (rows: RowSpec[], cls = '') => `<div class="ld-group${cls ? ` ${cls}` : ''}">${rows.map(row).join('')}</div>`;
-const sec = (name: string, cls = '') => `<div class="ld-sec${cls ? ` ${cls}` : ''}">${esc(name)}</div>`;
-const head = (day: string, time: string, glance: string) =>
-  `<div class="ld-date">${esc(day)}</div><div class="ld-clock">${esc(time)}</div><div class="ld-glance">${esc(glance)}</div>`;
-const bar = (text = 'Search or ask', typed = false) =>
-  `<div class="ld-pbar${typed ? ' typed' : ''}"><span class="ld-orb" aria-hidden="true"></span><span>${esc(text)}</span>${typed ? '<i class="ld-caret"></i>' : ''}</div>`;
-const apps = (list: [string, string][], cls = '') =>
-  `<div class="ld-apps${cls ? ` ${cls}` : ''}">${list.map(([n, c]) => `<span class="ld-app"><span class="ld-tile" style="background:${c}">${n[0]}</span>${esc(n)}</span>`).join('')}</div>`;
-const screen = (body: string, foot = bar()) => `<div class="ld-screen">${body}</div>${foot}`;
-const heads = (tile: string, color: string, title: string, text: string) =>
-  `<div class="ld-heads"><span class="ld-tile" style="background:${color}">${tile}</span><span class="ld-row-text"><span class="ld-row-title">${esc(title)}</span><span class="ld-row-sub">${esc(text)}</span></span></div>`;
-const calm = '<div class="ld-calm">Nothing needs you</div>';
-const done = (text: string) => `<div class="ld-receipt"><span class="ok">✓</span><span>${esc(text)}</span></div>`;
-const answer = (title: string, body: string) =>
-  `<div class="ld-fill"></div><div class="ld-lumo-head ld-pop"><span class="ld-orb"></span>${esc(title)}</div>${body}`;
+const pill = (id: string, name: string) => `<span class="ld-pill">${app(id, 'sm')}${esc(name)}</span>`;
+const pills = (list: [string, string][]) => `<div class="ld-pills">${list.map(([i, n]) => pill(i, n)).join('')}</div>`;
 
-const DINNER: RowSpec = { tile: 'D', color: '#e8c089', title: '[Test] Dinner with Sam', sub: '19:30 · Lupa' };
-const pass = (cls = '') => `<div class="ld-pass${cls ? ` ${cls}` : ''}">
-  <div class="ld-pass-top"><span>[Test] Boarding pass</span><span>UA 1720</span></div>
-  <div class="ld-pass-route"><b>SFO</b><i>→</i><b>LAS</b></div>
-  <div class="ld-pass-grid"><span>Gate<b>B12</b></span><span>Boards<b>08:40</b></span><span>Seat<b>14C</b></span></div>
-  <div class="ld-qr" aria-hidden="true"></div></div>`;
-
-const SCENES: Scene[] = [
-  {
-    time: 'Thu 07:45', title: 'Morning', battery: '92%',
-    caption: 'Home shows just what’s next. No grid of apps.',
-    frames: [
-      { ms: 1000, html: screen(head('Thursday', '07:45', '')) },
-      { ms: 4000, html: screen(head('Thursday', '07:45', '[Test] Standup at 9:30') + sec('Now') + group([{ tile: 'S', color: '#93b4d6', title: '[Test] Standup', sub: '9:30 · video call', act: 'Join' }], 'ld-pop') + sec('Later') + group([DINNER], 'ld-pop') + sec('Apps for now') + apps([['Maps', '#8fc79c'], ['Spotify', '#79c381'], ['Gmail', '#ee8b80'], ['News', '#c9c3b6']], 'ld-pop')) },
-    ],
-  },
-  {
-    time: 'Thu 12:30', title: 'A message to answer', battery: '74%',
-    caption: 'A friend asks to confirm. The reply is ready to send.',
-    frames: [
-      { ms: 1700, html: screen(head('Thursday', '12:30', '') + sec('Now') + calm + heads('W', '#8fc79c', '[Test] Sam · WhatsApp', 'Are we still on for 7:30?')) },
-      { ms: 2600, html: screen(head('Thursday', '12:30', '') + sec('Needs you') + group([{ tile: 'W', color: '#8fc79c', title: '[Test] Sam', sub: 'Reply: “Yes! See you at 7:30.”', act: 'Send', cls: 'ld-hi' }], 'ld-pop')) },
-      { ms: 1800, html: screen(head('Thursday', '12:30', '') + sec('Needs you') + done('Sent to [Test] Sam')) },
-    ],
-  },
-  {
-    time: 'Thu 17:40', title: 'Leaving the office', battery: '51%',
-    caption: 'Time to head home: the ride home by bike.',
-    frames: [
-      { ms: 1200, html: screen(head('Thursday', '17:40', '') + sec('Later') + group([DINNER])) },
-      { ms: 4000, html: screen(head('Thursday', '17:40', 'Home by bike in 22 min') + sec('Now') + group([{ tile: '🚲', color: '#8fc79c', title: 'Home by bike · 22 min', sub: 'Dry until 19:00 · light traffic', act: 'Go', cls: 'ld-hi' }], 'ld-pop') + sec('Later') + group([DINNER])) },
-    ],
-  },
-  {
-    time: 'Thu 19:05', title: 'Dinner plans', battery: '44%',
-    caption: 'Cab fares from different apps, side by side.',
-    frames: [
-      { ms: 1200, html: screen(head('Thursday', '19:05', '[Test] Dinner with Sam at 19:30') + sec('Now') + group([DINNER])) },
-      { ms: 4200, html: screen(head('Thursday', '19:05', '[Test] Dinner with Sam at 19:30') + sec('Now') + group([DINNER]) + sec('Ride to Lupa', 'ld-pop') + group([{ tile: 'L', color: '#c58aa6', title: 'Lyft · $12', sub: '6 min away · cheapest', act: 'Open', cls: 'ld-hi' }, { tile: 'U', color: '#c9c3b6', title: 'Uber · $14', sub: '3 min away', act: 'Open' }], 'ld-pop')) },
-    ],
-  },
-  {
-    time: 'Fri 08:00', title: 'A birthday', battery: '96%',
-    caption: 'It’s Maya’s birthday: a nudge and a note, ready.',
-    frames: [
-      { ms: 2800, html: screen(head('Friday', '08:00', '') + sec('Needs you') + group([{ tile: '🎂', color: '#f7e282', title: '[Test] Maya’s birthday', sub: 'Today · you usually text her', act: 'Wish', cls: 'ld-hi' }], 'ld-pop')) },
-      { ms: 2400, html: screen(head('Friday', '08:00', '') + sec('Needs you') + group([{ tile: 'M', color: '#f7e282', title: 'To [Test] Maya', sub: '“Happy birthday, Maya! 🎉”', act: 'Send', cls: 'ld-hi' }])) },
-    ],
-  },
-  {
-    time: 'Fri 10:15', title: 'Ask anything', battery: '90%',
-    caption: 'One bar to ask or search. Answers come as cards.',
-    frames: [
-      { ms: 900, html: screen(head('Friday', '10:15', '') + calm, bar('weather at the', true)) },
-      { ms: 1100, html: screen(head('Friday', '10:15', '') + calm, bar('weather at the Grand Canyon this weekend', true)) },
-      { ms: 4200, html: screen('<div class="ld-me">weather at the Grand Canyon this weekend</div>' + answer('[Test] Grand Canyon · this weekend', group([{ tile: '☀', color: '#f7e282', title: 'Sat · 14° / -2°', sub: 'Sunny · best day for the trail' }, { tile: '☁', color: '#c9c3b6', title: 'Sun · 9° / -4°', sub: 'Windy · pack a jacket' }], 'ld-pop') + '<div class="ld-btns ld-pop"><button class="ld-primary" tabindex="-1">Add to trip</button></div>'), bar('Ask a follow-up')) },
-    ],
-  },
-  {
-    time: 'Sat 07:20', title: 'At the airport', battery: '88%',
-    caption: 'Your boarding pass, gate and boarding time.',
-    frames: [
-      { ms: 1100, html: screen(head('Saturday', '07:20', '[Test] UA 1720 boards 08:40')) },
-      { ms: 4300, html: screen(head('Saturday', '07:20', '[Test] UA 1720 boards 08:40') + sec('Now') + pass('ld-pop')) },
-    ],
-  },
-  {
-    time: 'Sat 12:10', title: 'The trip', battery: '61%',
-    caption: 'Everything for the trip, in one place.',
-    frames: [
-      { ms: 5200, html: screen('<div class="ld-focus-head ld-pop"><span class="ld-orb"></span><span><b>[Test] Grand Canyon trip</b><i>Sat–Wed · from mail, messages and notes</i></span></div>' + sec('Bookings') + group([{ tile: '✈', color: '#c58aa6', title: 'UA 1720 · SFO → LAS', sub: 'Landed 10:05' }, { tile: 'H', color: '#e8c089', title: 'The LINQ Hotel', sub: 'Check in from 16:00', act: 'Map' }], 'ld-pop') + sec('Plans') + group([{ title: 'Sun · Bright Angel Trail', sub: 'Sunrise start · from [Test] Sam' }], 'ld-pop') + sec('To-dos') + '<div class="ld-group ld-pop"><div class="ld-todo"><span class="ld-box"></span>Download offline maps</div></div>', bar('Ask about this trip')) },
-    ],
-  },
+// ── Timeline ─────────────────────────────────────────────────────────────────────────────────────────────────────
+// Only what Lumo does today. It surfaces, organizes and links; you decide, and you write your own messages.
+type Beat = { feature: string; caption: string; ms: number; date: string; clock: string; focus: 0 | 1 | 2 };
+const B = { morning: 0, note: 1, work: 2, reply: 3, evening: 4, ride: 5, ask: 6, source: 7, birthday: 8, pass: 9, trip: 10 } as const;
+const BEATS: Beat[] = [
+  { feature: 'Home shows only what matters now', date: 'Thursday, Dec 10', clock: '7:30', focus: 0, ms: 6000,
+    caption: 'No grid of apps. Your first meeting, the package arriving today and the apps you usually open in the morning.' },
+  { feature: 'Notes in a second', date: 'Thursday, Dec 10', clock: '8:10', focus: 0, ms: 8500,
+    caption: 'Double-press the side key and talk, or chat with Lumo live. The note is transcribed, saved, and becomes part of what Lumo knows.' },
+  { feature: 'A Focus for each part of life', date: 'Thursday, Dec 10', clock: '9:05', focus: 1, ms: 6500,
+    caption: 'Tap Work and the same Home narrows to work: who needs you and what is next. Promos wait quietly in the Notification Center.' },
+  { feature: 'Reply without opening the app', date: 'Thursday, Dec 10', clock: '12:30', focus: 1, ms: 8000,
+    caption: 'Sam asks about dinner. Reply right from Home, in your own words, without leaving what you were doing.' },
+  { feature: 'Orders and returns, at a glance', date: 'Thursday, Dec 10', clock: '5:40', focus: 0, ms: 7500,
+    caption: 'Back on Home: the package arrived, and the return from your mail shows where to drop it off and by when.' },
+  { feature: 'One tap to get there', date: 'Thursday, Dec 10', clock: '7:35', focus: 0, ms: 7500,
+    caption: 'Dinner is coming up. Lumo checks the fare in your Uber account, and opens Uber or Lyft with the restaurant already set.' },
+  { feature: 'Ask, and get a card you can use', date: 'Thursday, Dec 10', clock: '9:10', focus: 0, ms: 11500,
+    caption: 'One bar to search or ask. As you type, it spots airports, places and dates. Answers come back as cards you can change.' },
+  { feature: 'Any app or website can be a source', date: 'Thursday, Dec 10', clock: '9:30', focus: 0, ms: 9500,
+    caption: 'Add a website you use, sign in once, and Lumo learns to read it. If the site changes, it repairs how it reads it.' },
+  { feature: 'Search everything, including what you said', date: 'Saturday, Dec 12', clock: '7:15', focus: 0, ms: 9000,
+    caption: 'It’s Maya’s birthday. Search finds the gift idea from Thursday’s voice note. You write the wish yourself.' },
+  { feature: 'Your boarding pass, when you need it', date: 'Saturday, Dec 12', clock: '7:50', focus: 2, ms: 6500,
+    caption: 'The trip has its own Focus. At the airport it leads with the boarding pass from your mail.' },
+  { feature: 'Everything for the trip, in one place', date: 'Saturday, Dec 12', clock: '10:20', focus: 2, ms: 7500,
+    caption: 'The hotel, the rental car, your plans and the messages about the trip, gathered from every app into one page.' },
 ];
+const S: number[] = [];
+BEATS.reduce((t, b) => (S.push(t), t + b.ms), 0);
+const END = S[S.length - 1] + BEATS[BEATS.length - 1].ms;
+/** Absolute time of `ms` into beat `b`. */
+const at = (b: number, ms = 0) => S[b] + ms;
+const endOf = (b: number) => S[b] + BEATS[b].ms;
+/** The pager follows a tab tap this long into a beat. */
+const SWIPE = 700;
+
+/** A block that is shown during the given [from, to) ranges; it expands in and collapses out smoothly. */
+const step = (ranges: [number, number][], html: string, cls = '') =>
+  `<div class="ld-step ${cls}" data-on="${ranges.map((r) => r.join('-')).join(' ')}"><div class="ld-step-in">${html}</div></div>`;
+const shown = (ranges: [number, number][], html: string, cls: string) => `<div class="${cls}" data-on="${ranges.map((r) => r.join('-')).join(' ')}">${html}</div>`;
+const typed = (t: number, text: string, speed = 38) => `<span data-type-at="${t}" data-speed="${speed}" data-type="${esc(text)}"></span>`;
+/** Typed text in pieces; entity pieces light up once fully typed, the way the bar recognizes them. */
+function typedSeq(t: number, pieces: (string | [string, string])[], speed = 60) {
+  let html = '', clock = t;
+  for (const p of pieces) {
+    const [text, kind] = typeof p === 'string' ? [p, ''] : p;
+    const span = typed(clock, text, speed);
+    clock += text.length * speed;
+    html += kind ? `<span class="ld-ent ld-ent-${kind}" data-done-at="${clock}">${span}</span>` : span;
+  }
+  return html;
+}
+const swap = (t: number, now: string, next: string) => `<span class="ld-swap" data-swap-at="${t}" data-swap="${esc(next)}">${esc(now)}</span>`;
+const tapAt = (t?: number) => (t ? ` data-tap="${t}"` : '');
+
+// ── Lumo's pieces ────────────────────────────────────────────────────────────────────────────────────────────────
+const sec = (name: string) => `<div class="ld-sec">${esc(name)}</div>`;
+const rowHtml = (icon: string, title: string, sub = '', act = '', tap?: number, cls = '') =>
+  `<div class="ld-hrow ${cls}">${icon}<span class="ld-row-text"><span class="ld-row-title">${title}</span>${sub ? `<span class="ld-row-sub">${sub}</span>` : ''}</span>${act ? `<span class="ld-act"${tapAt(tap)}>${act}</span>` : ''}</div>`;
+const group = (...rows: string[]) => `<div class="ld-group">${rows.join('')}</div>`;
+const card = (head: string, body: string, cls = '') => `<div class="ld-gc ${cls}">${head}${body}</div>`;
+const cardHead = (icon: string, title: string, sub = '') =>
+  `<div class="ld-gc-head">${icon}<span class="ld-row-text"><span class="ld-gc-title">${title}</span>${sub ? `<span class="ld-row-sub">${sub}</span>` : ''}</span></div>`;
+const btn = (label: string, tap?: number, icon = '', cls = 'ld-primary') => `<span class="${cls}"${tapAt(tap)}>${icon}${esc(label)}</span>`;
+const btns = (...b: string[]) => `<div class="ld-btns">${b.join('')}</div>`;
+const receipt = (text: string) => `<div class="ld-receipt">${ui('check')}<span>${esc(text)}</span></div>`;
+const fact = (icon: string, text: string) => `<div class="ld-fact">${ui(icon)}<span>${text}</span></div>`;
+const field = (label: string, value: string, tap?: number) => `<span class="ld-field"${tapAt(tap)}><i>${esc(label)}</i>${value}</span>`;
+const toast = (from: number, to: number, icon: string, text: string) => shown([[from, to]], `${icon}<span>${esc(text)}</span>`, 'ld-toast');
+const status = (text: string, ok = true) => `<span class="ld-status-chip${ok ? ' ok' : ''}">${esc(text)}</span>`;
+
+// ── Home pages: one Home, its cards come and go as the day moves ─────────────────────────────────────────────────
+const HOME = [
+  // Thursday
+  step([[at(B.morning, 600), at(B.evening)]], sec('Coming up') + group(rowHtml(app('calendar'), 'Team standup', '9:30 · Room 4', 'Join'))),
+  step([[at(B.evening), endOf(B.source)]], sec('Coming up') + group(rowHtml(app('calendar'), 'Dinner with Sam', 'Lupa · 8:00 PM'))),
+  step([[at(B.ride, 500), endOf(B.ride)]], card(cardHead(app('uber'), 'Ride to Lupa', 'From your Uber account'),
+    `<div class="ld-fare">${swap(at(B.ride, 1900), 'Checking fare…', '$14')}<span>${swap(at(B.ride, 1900), '', 'UberX · 4 min away · 12 min ride')}</span></div>`
+    + btns(btn('Open Uber', at(B.ride, 4200), app('uber', 'xs')), btn('Open Lyft', undefined, app('lyft', 'xs'), 'ld-secondary')))),
+  step([[at(B.morning, 1300), at(B.evening)]], sec('Arriving today') + group(rowHtml(app('amazon'), 'Toothbrush heads', 'Amazon · between 2 and 6 PM', 'Track'))),
+  step([[at(B.evening), endOf(B.evening)], [at(B.source, 8200), endOf(B.source)]], sec('Updates')
+    + step([[at(B.source, 8200), endOf(B.source)]], group(rowHtml(app('library'), 'Your hold is ready', 'SF Public Library · pick up by Dec 17')))
+    + step([[at(B.evening), endOf(B.evening)]], group(rowHtml(app('amazon'), 'Delivered: toothbrush heads', 'Left at the front desk')))),
+  step([[at(B.evening, 800), endOf(B.evening)]], sec('To do') + card(cardHead(app('amazon'), 'Return: Baseus 45W charger', 'Return confirmed · from your mail'),
+    `<div class="ld-facts">${fact('map-pin', 'The UPS Store, 77 Van Ness Ave')}${fact('clock', 'Drop off by Mon, Feb 1')}${fact('package', '$28.23 refund')}</div>`
+    + btns(btn('Show QR code', at(B.evening, 5600), ui('qr-code')), btn('Directions', undefined, '', 'ld-secondary')))),
+  step([[at(B.morning, 2100), at(B.evening)]], sec('Apps for now') + pills([['spotify', 'Spotify'], ['gmail', 'Gmail'], ['maps', 'Maps']])),
+  step([[at(B.evening, 1600), endOf(B.ride)]], sec('Apps for now') + pills([['lime', 'Lime'], ['spotify', 'Spotify'], ['maps', 'Maps']])),
+  step([[at(B.note, 6900), at(B.ride, 500)], [endOf(B.ride), endOf(B.source)]], sec('Recent notes') + `<div class="ld-pills">${pill('notes', 'Return charger, Maya’s gift…')}</div>`),
+  // Saturday
+  step([[at(B.birthday, 200), endOf(B.birthday)]], sec('Today') + group(rowHtml('<span class="ld-avatar">M</span>', 'Maya’s birthday', 'You usually text her on WhatsApp', 'Message', at(B.birthday, 7600)))),
+  step([[at(B.birthday, 900), endOf(B.birthday)]], sec('Coming up') + group(rowHtml(app('united'), 'Flight to Las Vegas', 'UA 1720 · boards 8:40 · SFO', 'Open'))),
+];
+const WORK = [
+  step([[at(B.work, 1300), endOf(B.reply)]], sec('Needs you') + group(rowHtml(app('slack'), 'Priya', 'Can you send the slides before 10?', 'Reply'))
+    + step([[at(B.reply, 2200), endOf(B.reply)]], group(rowHtml(app('whatsapp'), 'Sam', 'Are we still on for dinner at 8?', 'Reply', at(B.reply, 2900), 'ld-hi')
+      + step([[at(B.reply, 3300), at(B.reply, 7000)]], `<div class="ld-reply"><span>${typed(at(B.reply, 3700), 'Yes! See you at Lupa at 8', 75)}<i class="ld-caret"></i></span>${btn('Send', at(B.reply, 6500))}</div>`)
+      + step([[at(B.reply, 7000), endOf(B.reply)]], `<div class="ld-sent">${ui('check')}Sent</div>`)))),
+  step([[at(B.work, 2000), endOf(B.reply)]], sec('Coming up') + group(rowHtml(app('calendar'), 'Team standup', '9:30 · Room 4', 'Join'), rowHtml(app('notion'), 'Q1 planning doc', 'Shared with you by Alex', 'Open'))),
+  step([[at(B.work, 2700), endOf(B.reply)]], `<div class="ld-more">26 promos and updates are waiting quietly in the Notification Center</div>`),
+];
+const TRIP = [
+  step([[at(B.pass, SWIPE + 400), endOf(B.pass)]], `<div class="ld-pass"><div class="ld-pass-band">${app('united', 'xs')}<b>United</b><span>Boarding pass · from Gmail</span></div>
+    <div class="ld-pass-route"><div><b>SFO</b><span>San Francisco</span></div><i>${ui('plane')}</i><div><b>LAS</b><span>Las Vegas</span></div></div>
+    <div class="ld-pass-grid"><span>Flight<b>UA 1720</b></span><span>Gate<b>B12</b></span><span>Boards<b>8:40</b></span><span>Seat<b>14C</b></span></div>
+    ${btns(btn('Open boarding pass', at(B.pass, 4800)))}</div>`),
+  step([[at(B.pass, SWIPE + 1300), endOf(B.pass)]], sec('Apps for now') + pills([['united', 'United'], ['uber', 'Uber'], ['spotify', 'Spotify']])),
+  step([[at(B.trip, 300), endOf(B.trip)]], `<div class="ld-srcs">${[['gmail', 'Gmail'], ['calendar', 'Calendar'], ['notes', 'Notes'], ['whatsapp', 'WhatsApp']].map(([i, n], k) => shown([[at(B.trip, 300 + k * 300), endOf(B.trip)]], `${app(i, 'xs')}${n}`, 'ld-src')).join('')}</div>`),
+  step([[at(B.trip, 1500), endOf(B.trip)]], sec('Stay') + group(rowHtml(app('gmail'), 'The LINQ Hotel', 'Check-in 4 PM · two nights', 'Directions'),
+    rowHtml(app('gmail'), 'Rental car · Hertz', 'Pick up at the airport'))),
+  step([[at(B.trip, 2400), endOf(B.trip)]], sec('Plans') + group(rowHtml(app('notes'), 'Sunday · Bright Angel Trail', 'Start before 8 · from your notes'))),
+  step([[at(B.trip, 3300), endOf(B.trip)]], sec('Messages') + group(rowHtml(app('whatsapp'), 'Sam', 'Landed! Meet you at the car counter'))),
+];
+
+// ── Overlays: banners, the voice note, Ask, sources and search ───────────────────────────────────────────────────
+const headsUp = (from: number, to: number, icon: string, title: string, text: string) =>
+  shown([[from, to]], `${icon}<span class="ld-row-text"><span class="ld-row-title">${esc(title)}</span><span class="ld-row-sub">${esc(text)}</span></span>`, 'ld-heads');
+const VOICE = shown([[at(B.note, 900), at(B.note, 6400)]], `<div class="ld-sheet-grip"></div>
+  <div class="ld-voice-top">${ui('mic')}<b>${swap(at(B.note, 5400), 'Recording', 'Saved to Notes')}</b><span>${swap(at(B.note, 5400), '0:07', '')}</span></div>
+  <div class="ld-wave">${Array.from({ length: 28 }, (_, i) => `<i style="--d:${(i * 37) % 9}"></i>`).join('')}</div>
+  <p class="ld-voice-text">${typed(at(B.note, 1500), 'Return the charger at the UPS Store before Monday. And Maya would love a pottery class for her birthday.', 30)}</p>`, 'ld-sheet ld-voice');
+const Q1: [number, number] = [at(B.ask, 500), at(B.ask, 2000)];
+const Q2: [number, number] = [at(B.ask, 3600), at(B.ask, 6000)];
+const Q3: [number, number] = [at(B.birthday, 1600), at(B.birthday, 3000)];
+const ASK = shown([[Q1[1], endOf(B.ask) - 600]], `<div class="ld-sheet-grip"></div>
+  ${step([[Q1[1], Q2[1]]], '<div class="ld-me">200 dollars in rupees</div>')}
+  ${step([[Q1[1] + 400, Q2[1]]], card(cardHead(ui('search', 'ld-q'), '₹16,920', '200 US dollars at today’s rate'), ''))}
+  ${step([[Q2[1], endOf(B.ask)]], '<div class="ld-me">flights <b>SFO</b> to <b>Las Vegas</b> next friday</div>')}
+  ${step([[Q2[1] + 500, endOf(B.ask)]], card(cardHead(app('united', 'xs'), 'Flights to Las Vegas', 'Prices from Google Flights'),
+    `<div class="ld-fields">${field('From', 'SFO')}${field('To', 'LAS')}${field('Depart', swap(at(B.ask, 8600), 'Fri, Dec 18', 'Sat, Dec 19'), at(B.ask, 8200))}</div>`
+    + group(rowHtml(app('united', 'sm'), `United · ${swap(at(B.ask, 8600), '$129', '$98')}`, 'Nonstop · 1h 35m · 7:05 AM'),
+      rowHtml('<span class="ld-airline">WN</span>', `Southwest · ${swap(at(B.ask, 8600), '$142', '$119')}`, 'Nonstop · 1h 40m · 9:20 AM'))
+    + btns(btn('Open in Google Flights', at(B.ask, 10200)))))}`, 'ld-sheet ld-ask');
+const SOURCE = shown([[at(B.source, 300), at(B.source, 7800)]], `<div class="ld-sheet-grip"></div>
+  <div class="ld-sheet-title">Sources</div>
+  ${group(rowHtml(app('gmail'), 'Gmail', '', status('Connected')), rowHtml(app('calendar'), 'Calendar', '', status('Connected')),
+    rowHtml(app('whatsapp'), 'WhatsApp', '', status('Linked')), rowHtml(app('uber'), 'Uber', '', status('Fares on request')))}
+  ${step([[at(B.source, 300), at(B.source, 2000)]], `<div class="ld-add"${tapAt(at(B.source, 1500))}>${ui('search')}Add a website</div>`)}
+  ${step([[at(B.source, 2000), at(B.source, 7800)]], card(cardHead(app('library'), 'Add a website', ''),
+    `<div class="ld-input">${typed(at(B.source, 2300), 'sfpl.org/my-account', 55)}</div>`
+    + step([[at(B.source, 3800), at(B.source, 7800)]], `<div class="ld-learn">${swap(at(B.source, 5200), 'Signed in. Learning how to read this page…', 'Found a list: My holds (2)')}</div>`)
+    + step([[at(B.source, 5800), at(B.source, 7800)]], receipt('Added · Lumo checks it a few times a day'))))}`, 'ld-sheet ld-sources');
+const SEARCH = shown([[Q3[1], at(B.birthday, 7200)]], `<div class="ld-sheet-grip"></div>
+  ${sec('Notes')}${group(rowHtml(app('notes'), 'Voice note · Thursday', '…and Maya would love a <mark>pottery class</mark> for her birthday'))}
+  ${sec('Messages')}${group(rowHtml(app('whatsapp'), 'Maya', '“that pottery place in the Mission looks so fun”'))}
+  ${sec('Web')}${group(rowHtml(ui('search', 'ld-q'), 'Pottery classes near you', 'Gift cards from $45'))}`, 'ld-sheet ld-search');
+
+const QUERIES: [[number, number], (string | [string, string])[]][] = [
+  [Q1, ['200 dollars in rupees']],
+  [Q2, ['flights ', ['sfo', 'airport'], ' to ', ['vegas', 'airport'], ' ', ['next friday', 'date']]],
+  [Q3, [['maya', 'person'], ' gift']],
+];
+const ENTITIES = shown([[at(B.ask, 4100), Q2[1]]], `${shown([[at(B.ask, 4400), Q2[1]]], `${ui('plane')}SFO · San Francisco`, 'ld-ent-chip')}${shown([[at(B.ask, 4900), Q2[1]]], `${ui('plane')}LAS · Las Vegas`, 'ld-ent-chip')}${shown([[at(B.ask, 5700), Q2[1]]], `${ui('calendar')}Fri, Dec 18`, 'ld-ent-chip')}`, 'ld-ents');
+const idle: [number, number][] = [[0, Q1[0]], [Q1[1], Q2[0]], [Q2[1], Q3[0]], [Q3[1], END + 1]];
+const BAR = `${ENTITIES}<div class="ld-pbar" data-focus="${QUERIES.map(([[a, b]]) => `${a}-${b}`).join(' ')}"><span class="ld-pbar-text">
+  ${shown(idle, 'Search or ask', 'ld-ph')}
+  ${QUERIES.map(([[a, b], pieces]) => shown([[a, b]], `${typedSeq(a, pieces)}<i class="ld-caret"></i>`, 'ld-ph')).join('')}
+  </span>${ui('mic', 'ld-mic')}</div>`;
+
+const TABS = ['Home', 'Work', 'Grand Canyon'];
+/** Tab taps: the person switches Focus; Lumo never does it for them. */
+const TAB_TAPS = BEATS.map((b, i) => (i > 0 && b.focus !== BEATS[i - 1].focus ? [b.focus, at(i, 250)] : null)).filter(Boolean) as [number, number][];
 
 export function mountDay(root: HTMLElement) {
   root.classList.add('ld');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   root.innerHTML = `
     <div class="ld-day${still ? ' ld-static' : ''}">
-      <div class="ld-phone"><div class="lumo-screen" aria-hidden="true"><div class="ld-status"><span class="ld-st-time"></span><span class="ld-st-bat"></span></div><div class="ld-view"></div></div></div>
+      <div class="ld-phone">
+        ${shown([[at(B.note, 250), at(B.note, 450)], [at(B.note, 560), at(B.note, 760)]], '', 'ld-sidekey')}
+        <div class="lumo-screen" aria-hidden="true">
+          <div class="ld-status"><span></span><span class="ld-status-icons"><i class="ld-wifi"></i><i class="ld-batt"></i></span></div>
+          <div class="ld-view">
+            <div class="ld-hdr"><div><div class="ld-date"></div><div class="ld-clock"></div></div><div class="ld-hdr-btns"><span class="ld-round">${ui('sliders-horizontal')}</span><span class="ld-round">${ui('bell')}</span></div></div>
+            <div class="ld-tabs">${TABS.map((t, i) => `<span data-tab="${i}"${TAB_TAPS.filter(([f]) => f === i).slice(0, 1).map(([, t]) => ` data-tap="${t}"`).join('')}>${esc(t)}</span>`).join('')}<i class="ld-tab-ink"></i></div>
+            <div class="ld-pager"><div class="ld-track">
+              <div class="ld-page">${HOME.join('')}</div><div class="ld-page">${WORK.join('')}</div><div class="ld-page">${TRIP.join('')}</div>
+            </div></div>
+            ${headsUp(at(B.reply, 300), at(B.reply, 2200), app('whatsapp'), 'Sam · WhatsApp', 'Are we still on for dinner at 8?')}
+            ${headsUp(at(B.evening, 200), at(B.evening, 1900), app('amazon'), 'Amazon', 'Delivered: toothbrush heads')}
+            ${toast(at(B.ride, 4400), at(B.ride, 6200), app('uber', 'xs'), 'Opening Uber · destination: Lupa')}
+            ${toast(at(B.evening, 5800), at(B.evening, 7300), app('gmail', 'xs'), 'Opening the return email with the QR code')}
+            ${toast(at(B.birthday, 7800), at(B.birthday, 8900), app('whatsapp', 'xs'), 'Opening your chat with Maya')}
+            ${shown([[at(B.note, 900), at(B.note, 6400)], [Q1[1], endOf(B.ask) - 600], [at(B.source, 300), at(B.source, 7800)], [Q3[1], at(B.birthday, 7200)]], '', 'ld-scrim')}
+            ${VOICE}${ASK}${SOURCE}${SEARCH}
+            ${BAR}
+          </div>
+        </div>
+      </div>
       <div class="ld-day-side">
-        <div class="ld-day-now" aria-live="polite"><span class="ld-day-time"></span><h4></h4><p></p></div>
+        <div class="ld-day-now" aria-live="polite"><h4></h4><p></p></div>
         <div class="ld-day-ctrl"><button class="ld-play" type="button"></button><span class="ld-day-count"></span></div>
-        <ol class="ld-chapters">${SCENES.map((s, i) => `<li><button type="button" data-scene="${i}" aria-label="${esc(`${s.time} · ${s.title}`)}"><span class="ld-ch-time">${esc(s.time)}</span><span class="ld-ch-title">${esc(s.title)}</span><span class="ld-ch-cap">${esc(s.caption)}</span><span class="ld-ch-bar"><i></i></span></button></li>`).join('')}</ol>
+        <ol class="ld-chapters">${BEATS.map((b, i) => `<li><button type="button" data-beat="${i}"><span class="ld-ch-title">${esc(b.feature)}</span><span class="ld-ch-cap">${esc(b.caption)}</span><span class="ld-ch-bar"><i></i></span></button></li>`).join('')}</ol>
       </div>
     </div>`;
-  const view = root.querySelector<HTMLElement>('.ld-view')!, play = root.querySelector<HTMLButtonElement>('.ld-play')!;
-  const stTime = root.querySelector<HTMLElement>('.ld-st-time')!, stBat = root.querySelector<HTMLElement>('.ld-st-bat')!;
-  const nowTime = root.querySelector<HTMLElement>('.ld-day-time')!, nowTitle = root.querySelector('h4')!, nowCap = root.querySelector('.ld-day-now p')!;
-  const count = root.querySelector<HTMLElement>('.ld-day-count')!, chapters = [...root.querySelectorAll<HTMLElement>('[data-scene]')];
 
-  let scene = 0, frame = -1, elapsed = 0, playing = !still, visible = false, last = 0, raf = 0;
-  const total = (s: Scene) => s.frames.reduce((a, f) => a + f.ms, 0);
+  const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const all = (sel: string) => [...root.querySelectorAll<HTMLElement>(sel)];
+  const view = $('.ld-view'), play = $<HTMLButtonElement>('.ld-play'), track = $('.ld-track'), ink = $('.ld-tab-ink');
+  const dateEl = $('.ld-date'), clockEl = $('.ld-clock'), nowBox = $('.ld-day-now'), count = $('.ld-day-count');
+  const tabs = all('[data-tab]'), chapters = all('[data-beat]');
+  const ranged = all('[data-on]').map((el) => ({ el, r: el.dataset.on!.split(' ').map((p) => p.split('-').map(Number)) }));
+  const dones = all('[data-done-at]'), types = all('[data-type]'), taps = all('[data-tap]'), swaps = all('[data-swap-at]');
+  const bar = $('.ld-pbar'), focusRanges = bar.dataset.focus!.split(' ').map((r) => r.split('-').map(Number));
+  swaps.forEach((el) => (el.dataset.was = el.textContent ?? ''));
 
-  function show(i: number, f: number) {
-    const s = SCENES[i], changed = i !== scene || frame === -1;
-    scene = i; frame = f;
-    view.innerHTML = s.frames[f].html;
-    if (changed) {
-      view.classList.remove('ld-enter'); void view.offsetWidth; view.classList.add('ld-enter');
-      stTime.textContent = s.time.split(' ')[1]; stBat.textContent = s.battery ?? '';
-      nowTime.textContent = s.time; nowTitle.textContent = s.title; nowCap.textContent = s.caption;
-      count.textContent = `${i + 1} of ${SCENES.length}`;
-      chapters.forEach((c, j) => { c.classList.toggle('on', j === i); c.classList.toggle('done', j < i); c.setAttribute('aria-current', String(j === i)); });
+  let t = 0, beat = -1, focus = -1, playing = !still, visible = false, last = 0, raf = 0;
+
+  function placeInk(i: number) {
+    const tab = tabs[i];
+    ink.style.transform = `translateX(${tab.offsetLeft}px)`;
+    ink.style.width = `${tab.offsetWidth}px`;
+  }
+  function setBeat(i: number) {
+    const b = BEATS[i];
+    if (clockEl.textContent !== b.clock) { clockEl.textContent = b.clock; clockEl.classList.remove('roll'); void clockEl.offsetWidth; clockEl.classList.add('roll'); }
+    dateEl.textContent = b.date;
+    nowBox.querySelector('h4')!.textContent = b.feature;
+    nowBox.querySelector('p')!.textContent = b.caption;
+    nowBox.classList.remove('ld-enter'); void nowBox.offsetWidth; nowBox.classList.add('ld-enter');
+    count.textContent = `${i + 1} of ${BEATS.length}`;
+    chapters.forEach((c, j) => { c.classList.toggle('on', j === i); c.classList.toggle('done', j < i); c.setAttribute('aria-current', String(j === i)); });
+  }
+  /** Apply the whole timeline at time `now`. Idempotent, so jumping, pausing and looping are safe. */
+  function render(now: number) {
+    let i = 0;
+    while (i + 1 < BEATS.length && now >= S[i + 1]) i++;
+    if (i !== beat) { beat = i; setBeat(i); }
+    const f = i > 0 && now < S[i] + SWIPE ? BEATS[i - 1].focus : BEATS[i].focus;
+    if (f !== focus) { focus = f; track.style.transform = `translateX(${-f * 100}%)`; tabs.forEach((tab, j) => tab.classList.toggle('on', j === f)); placeInk(f); }
+    for (const { el, r } of ranged) el.classList.toggle('in', r.some(([a, b]) => now >= a && now < b));
+    for (const el of types) {
+      const text = el.dataset.type!, from = Number(el.dataset.typeAt), speed = Number(el.dataset.speed);
+      const n = Math.max(0, Math.min(text.length, Math.floor((now - from) / speed)));
+      if (el.textContent!.length !== n) el.textContent = text.slice(0, n);
     }
+    for (const el of dones) el.classList.toggle('done', now >= Number(el.dataset.doneAt));
+    for (const el of taps) { const a = Number(el.dataset.tap); el.classList.toggle('tapped', now >= a && now < a + 450); }
+    for (const el of swaps) {
+      const on = now >= Number(el.dataset.swapAt), text = on ? el.dataset.swap! : el.dataset.was!;
+      if (el.textContent !== text) { el.textContent = text; el.classList.remove('flash'); if (on) { void el.offsetWidth; el.classList.add('flash'); } }
+    }
+    bar.classList.toggle('typing', focusRanges.some(([a, b]) => now >= a && now < b));
+    chapters.forEach((c, j) => (c.querySelector<HTMLElement>('i')!.style.width = j === i ? `${Math.min(100, ((now - S[j]) / BEATS[j].ms) * 100)}%` : ''));
   }
-  function progress() {
-    chapters[scene].querySelector<HTMLElement>('i')!.style.width = `${Math.min(100, (elapsed / total(SCENES[scene])) * 100)}%`;
+  /** Jump to a time behind a short fade, so a skip never shows every card animating at once. */
+  let fading = 0;
+  function jump(to: number) {
+    clearTimeout(fading);
+    view.classList.add('ld-out');
+    fading = window.setTimeout(() => {
+      root.classList.add('ld-snap'); t = to; render(t); void root.offsetWidth; root.classList.remove('ld-snap');
+      view.classList.remove('ld-out'); last = 0;
+    }, 280);
   }
-  function jump(i: number) {
-    chapters.forEach((c) => (c.querySelector<HTMLElement>('i')!.style.width = ''));
-    elapsed = 0; frame = -1;
-    // Without motion, each chapter shows its finished state.
-    show(i, still ? SCENES[i].frames.length - 1 : 0);
-    if (still) elapsed = total(SCENES[i]);
-    progress();
-  }
-  function tick(t: number) {
+  function tick(now: number) {
     raf = 0;
     if (!root.isConnected || !playing || !visible) return;
-    elapsed += Math.min(100, t - (last || t)); last = t;
-    const s = SCENES[scene];
-    if (elapsed >= total(s)) { jump((scene + 1) % SCENES.length); }
-    else {
-      let at = 0, f = 0;
-      while (f < s.frames.length - 1 && elapsed >= at + s.frames[f].ms) at += s.frames[f++].ms;
-      if (f !== frame) show(scene, f);
-      progress();
+    if (!view.classList.contains('ld-out')) {
+      t += Math.min(64, now - (last || now));
+      if (t >= END + 600) jump(0); else render(t);
     }
+    last = now;
     raf = requestAnimationFrame(tick);
   }
   function run() { if (!raf && playing && visible) { last = 0; raf = requestAnimationFrame(tick); } }
@@ -163,12 +300,17 @@ export function mountDay(root: HTMLElement) {
   }
 
   play.addEventListener('click', () => { playing = !playing; label(); run(); });
-  root.querySelector('.ld-chapters')!.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-scene]');
-    if (b) { jump(Number(b.dataset.scene)); run(); }
+  $('.ld-chapters').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-beat]');
+    if (!b) return;
+    const i = Number(b.dataset.beat);
+    // Reduced motion: show each moment's finished state.
+    if (still) { t = endOf(i) - 1; render(t); } else { jump(S[i]); run(); }
   });
-  // Play only while the phone is on screen.
-  new IntersectionObserver((seen) => { visible = seen.some((s) => s.isIntersecting); run(); }, { threshold: 0.25 }).observe(root.querySelector('.ld-phone')!);
+  new IntersectionObserver((seen) => { visible = seen.some((s) => s.isIntersecting); run(); }, { threshold: 0.25 }).observe($('.ld-phone'));
+  addEventListener('resize', () => focus >= 0 && placeInk(focus));
 
-  jump(0); label();
+  root.classList.add('ld-snap'); t = still ? endOf(0) - 1 : 0; render(t); void root.offsetWidth; root.classList.remove('ld-snap');
+  requestAnimationFrame(() => placeInk(focus));
+  label();
 }
