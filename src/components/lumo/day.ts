@@ -36,7 +36,7 @@ const BEATS: Beat[] = [
   { feature: 'Home shows only what matters now', date: 'Thursday, Dec 10', clock: '7:30', focus: 0, ms: 6000,
     caption: 'No grid of apps. Your first meeting, the package arriving today and the apps you usually open in the morning.' },
   { feature: 'Notes in a second', date: 'Thursday, Dec 10', clock: '8:10', focus: 0, ms: 8500,
-    caption: 'Double-press the side key and talk, or chat with Lumo live. The note is transcribed, saved, and becomes part of what Lumo knows.' },
+    caption: 'Double-press the side key and talk. Switch to Live to chat with Lumo, or to Video for a video note. Notes are transcribed, saved, and become part of what Lumo knows.' },
   { feature: 'A Focus for each part of life', date: 'Thursday, Dec 10', clock: '9:05', focus: 1, ms: 6500,
     caption: 'A dot means something new arrived in a Focus. Tap Work and you see only work: who needs you and what is next. Promos wait quietly in the Notification Center.' },
   { feature: 'Reply without opening the app', date: 'Thursday, Dec 10', clock: '12:30', focus: 0, ms: 9000, swipe: 2600,
@@ -151,7 +151,8 @@ const headsUp = (from: number, to: number, icon: string, title: string, text: st
 const VOICE = shown([[at(B.note, 900), at(B.note, 6400)]], `<div class="ld-sheet-grip"></div>
   <div class="ld-voice-top">${ui('mic')}<b>${swap(at(B.note, 5400), 'Recording', 'Saved to Notes')}</b><span>${swap(at(B.note, 5400), '0:07', '')}</span></div>
   <div class="ld-wave">${Array.from({ length: 28 }, (_, i) => `<i style="--d:${(i * 37) % 9}"></i>`).join('')}</div>
-  <p class="ld-voice-text">${typed(at(B.note, 1500), 'Return the desk lamp at the UPS Store before Monday. And Ava would love a watercolor class for her birthday.', 30)}</p>`, 'ld-sheet ld-voice');
+  <p class="ld-voice-text">${typed(at(B.note, 1500), 'Return the desk lamp at the UPS Store before Monday. And Ava would love a watercolor class for her birthday.', 30)}</p>
+  <div class="ld-voice-modes"><span>${ui('audio-lines')}Live</span><span>${ui('video')}Video</span></div>`, 'ld-sheet ld-voice');
 const Q1: [number, number] = [at(B.ask, 500), at(B.ask, 2000)];
 const Q2: [number, number] = [at(B.ask, 3600), at(B.ask, 6000)];
 const Q3: [number, number] = [at(B.birthday, 1600), at(B.birthday, 3000)];
